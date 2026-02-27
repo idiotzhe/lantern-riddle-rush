@@ -110,7 +110,7 @@ async fn main() {
         .layer(layer)
         .layer(CorsLayer::permissive());
 
-    let addr = SocketAddr::from(([0, 0, 0, 0], 5000));
+    let addr = SocketAddr::from(([0, 0, 0, 0], 6000));
     println!("Standalone Server running at http://{}", addr);
     
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();

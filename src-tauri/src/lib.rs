@@ -12,6 +12,7 @@ use tera::Tera;
 use std::sync::Arc;
 use socketioxide::{SocketIo, extract::SocketRef};
 use rust_embed::RustEmbed;
+use tauri::Manager;
 
 mod db;
 mod models;
@@ -28,15 +29,17 @@ pub struct AppState {
     io: SocketIo,
 }
 
-async fn start_backend() {
-    // 使用更加健壮的连接字符串，确保在根目录下寻找或创建 lantern.db
-    let db_url = "sqlite:lantern.db?mode=rwc";
+async fn start_backend(db_path: std::path::PathBuf) {
+    // 使用更加健壮的连接字符串，确保在 AppData 目录下寻找或创建 lantern.db
+    let db_url = format!("sqlite:{}?mode=rwc", db_path.display());
+    println!(">>> Connecting to database: {}", db_url);
+
     let pool = SqlitePoolOptions::new()
         .max_connections(5)
         .acquire_timeout(std::time::Duration::from_secs(5))
-        .connect(db_url)
+        .connect(&db_url)
         .await
-        .expect("Failed to connect to lantern.db. Ensure the file is not locked and you have write permissions.");
+        .expect("Failed to connect to database. Ensure you have write permissions.");
 
     // 显式设置 SQLite 的繁忙超时
     let _ = sqlx::query("PRAGMA busy_timeout = 5000;").execute(&pool).await;
@@ -167,7 +170,7 @@ async fn start_backend() {
         .layer(layer)
         .layer(CorsLayer::permissive());
 
-    let addr = SocketAddr::from(([0, 0, 0, 0], 5000));
+    let addr = SocketAddr::from(([0, 0, 0, 0], 6000));
     println!(">>> Server listening on {}. Accessible via LAN IP.", addr);
     
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
@@ -233,16 +236,25 @@ async fn static_handler(uri: Uri) -> impl IntoResponse {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // 异步启动 Axum
-    std::thread::spawn(|| {
-        let rt = tokio::runtime::Runtime::new().unwrap();
-        rt.block_on(async {
-            start_backend().await;
-        });
-    });
-
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .setup(|app| {
+            // 获取 AppData 目录，如果不存在则创建
+            let app_data_dir = app.path().app_data_dir().expect("Failed to get AppData directory");
+            if !app_data_dir.exists() {
+                std::fs::create_dir_all(&app_data_dir).expect("Failed to create AppData directory");
+            }
+            let db_path = app_data_dir.join("lantern.db");
+
+            // 异步启动 Axum
+            std::thread::spawn(move || {
+                let rt = tokio::runtime::Runtime::new().unwrap();
+                rt.block_on(async {
+                    start_backend(db_path).await;
+                });
+            });
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

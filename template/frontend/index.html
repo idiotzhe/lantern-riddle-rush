@@ -180,7 +180,7 @@
                         $(el).find('.con').html('');
                         // 使用后端传过来的本机 IP，如果不存在则使用 window.location.origin
                         {% if local_ip %}
-                        const baseUrl = `http://{{ local_ip }}:5000`;
+                        const baseUrl = `http://{{ local_ip }}:6000`;
                         {% else %}
                         const baseUrl = window.location.origin;
                         {% endif %}

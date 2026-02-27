@@ -13,7 +13,7 @@ import * as xlsx from 'xlsx';
 import db from './models.js';
 
 const app = new Hono();
-const port = 5000;
+const port = 6000;
 
 console.log('Current directory:', process.cwd());
 console.log('Script directory:', import.meta.dir);

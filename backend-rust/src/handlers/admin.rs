@@ -235,7 +235,7 @@ pub async fn get_activity(
     
     let now = Local::now().naive_local();
     let tomorrow = now + chrono::Duration::days(1);
-    sqlx::query("INSERT INTO activities (name, start_time, end_time) VALUES ('元宵猜灯谜', ?, ?)")
+    sqlx::query("INSERT INTO activities (name, start_time, end_time) VALUES (?, ?, ?)")
         .bind("元宵猜灯谜").bind(now).bind(tomorrow).execute(&state.db).await.unwrap();
     
     let act: Activity = sqlx::query_as("SELECT * FROM activities LIMIT 1").fetch_one(&state.db).await.unwrap();

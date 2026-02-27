@@ -7,9 +7,9 @@
     "start": "bun app.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "build:frontend": "cd admin && bun run build -- --outDir ../template/admin --emptyOutDir",
-    "build:backend": "bun build ./app.js --compile --outfile src-tauri/lantern-backend-x86_64-pc-windows-msvc.exe",
-    "tauri:build": "bun tauri build",
-    "build": "bun run build:frontend && bun run build:backend && bun run tauri:build"
+    "build:tauri": "bun build.js",
+    "build:standalone": "bun build.js --standalone",
+    "build": "bun build.js"
   },
   "keywords": [],
   "author": "",

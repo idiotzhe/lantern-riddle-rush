@@ -228,14 +228,21 @@ pub async fn get_leaderboard(
 pub async fn get_activity(
     State(state): State<Arc<AppState>>,
 ) -> impl IntoResponse {
-    let act: Option<Activity> = sqlx::query_as("SELECT * FROM activities LIMIT 1").fetch_optional(&state.db).await.unwrap_or(None);
-    if let Some(a) = act {
-        return Json(json!(a)).into_response();
+    // 尝试获取活动，如果解析失败（比如数据库里存了错误格式），则清空表重新开始
+    let act_result: Result<Option<Activity>, sqlx::Error> = sqlx::query_as("SELECT * FROM activities LIMIT 1").fetch_optional(&state.db).await;
+    
+    match act_result {
+        Ok(Some(a)) => return Json(json!(a)).into_response(),
+        Err(e) => {
+            println!(">>> Detected corrupted activity data, re-initializing: {}", e);
+            let _ = sqlx::query("DELETE FROM activities").execute(&state.db).await;
+        },
+        _ => {}
     }
     
     let now = Local::now().naive_local();
     let tomorrow = now + chrono::Duration::days(1);
-    sqlx::query("INSERT INTO activities (name, start_time, end_time) VALUES ('元宵猜灯谜', ?, ?)")
+    sqlx::query("INSERT INTO activities (name, start_time, end_time) VALUES (?, ?, ?)")
         .bind("元宵猜灯谜").bind(now).bind(tomorrow).execute(&state.db).await.unwrap();
     
     let act: Activity = sqlx::query_as("SELECT * FROM activities LIMIT 1").fetch_one(&state.db).await.unwrap();
