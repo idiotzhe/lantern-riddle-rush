@@ -14,9 +14,10 @@
     "windows": [
       {
         "title": "元宵猜灯谜管理系统",
+        "devtools": true,
         "width": 800,
         "height": 600,
-           "decorations": false,
+        "decorations": false,
     "fullscreen": true,
     "resizable": false
       }

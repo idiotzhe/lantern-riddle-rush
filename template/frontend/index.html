@@ -151,6 +151,10 @@
         });
         return ids;
     }
+    
+    let baseUrl = window.location.origin;
+    
+    const isLocal = window.location.hostname === 'localhost' ||  window.location.hostname === '127.0.0.1';
 
     async function initRiddle(specificEl) {
         let riddleBoxes = specificEl ? $(specificEl) : $('[data-riddle="none"]');
@@ -180,10 +184,11 @@
                         $(el).find('.con').html('');
                         // 使用后端传过来的本机 IP，如果不存在则使用 window.location.origin
                         {% if local_ip %}
-                        const baseUrl = `http://{{ local_ip }}:6000`;
-                        {% else %}
-                        const baseUrl = window.location.origin;
+                        if (isLocal) {
+                            baseUrl = `http://{{ local_ip }}:9000`;
+                        }
                         {% endif %}
+                        
                         new QRCode($(el).find('.con')[0], {
                             text: `${baseUrl}/q?r_id=${riddle.id}`,
                             width: 200, 
@@ -221,7 +226,7 @@
         if ($lantern.length > 0) {
             // 1. 显示中奖者头像
             const avatarUrl = data.solver_avatar || 'images/logo.png';
-            $lantern.find('.con').html(`<img style="height: 100%; border-radius: 50%; border: 4px solid #f00;" src="${avatarUrl}" alt="">`);
+            $lantern.find('.con').html(`<img style="height: 100%; width: 100%; border: 4px solid #fff; object-fit:cover;" src="${avatarUrl}" alt="">`);
             
             // 标记这盏灯正在冷却中
             $lantern.removeAttr('data-riddle-id');

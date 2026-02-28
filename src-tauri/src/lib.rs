@@ -12,7 +12,6 @@ use tera::Tera;
 use std::sync::Arc;
 use socketioxide::{SocketIo, extract::SocketRef};
 use rust_embed::RustEmbed;
-use tauri::Manager;
 
 mod db;
 mod models;
@@ -163,6 +162,7 @@ async fn start_backend(db_path: std::path::PathBuf) {
         .route("/pro-api/riddles/import", post(handlers::admin::import_riddles))
         .route("/pro-api/riddle/:id", axum::routing::delete(handlers::admin::delete_riddle))
         .route("/pro-api/leaderboard", get(handlers::admin::get_leaderboard))
+        .route("/pro-api/records/export", get(handlers::admin::export_records))
         .route("/pro-api/activity", get(handlers::admin::get_activity).post(handlers::admin::update_activity))
         .fallback(static_handler)
         .layer(axum::extract::DefaultBodyLimit::max(20 * 1024 * 1024)) // 20MB
@@ -170,7 +170,7 @@ async fn start_backend(db_path: std::path::PathBuf) {
         .layer(layer)
         .layer(CorsLayer::permissive());
 
-    let addr = SocketAddr::from(([0, 0, 0, 0], 6000));
+    let addr = SocketAddr::from(([0, 0, 0, 0], 9000));
     println!(">>> Server listening on {}. Accessible via LAN IP.", addr);
     
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
@@ -238,13 +238,17 @@ async fn static_handler(uri: Uri) -> impl IntoResponse {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
-        .setup(|app| {
-            // 获取 AppData 目录，如果不存在则创建
-            let app_data_dir = app.path().app_data_dir().expect("Failed to get AppData directory");
-            if !app_data_dir.exists() {
-                std::fs::create_dir_all(&app_data_dir).expect("Failed to create AppData directory");
-            }
-            let db_path = app_data_dir.join("lantern.db");
+        .setup(|_app| {
+            // 获取当前可执行文件所在的目录
+            let db_path = if let Ok(exe_path) = std::env::current_exe() {
+                exe_path.parent()
+                    .unwrap_or(&std::path::PathBuf::from("."))
+                    .join("lantern.db")
+            } else {
+                std::path::PathBuf::from("lantern.db")
+            };
+
+            println!(">>> Database location (Same as EXE): {:?}", db_path);
 
             // 异步启动 Axum
             std::thread::spawn(move || {
